@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reklama Mahsulot Almashtirish</title>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --card: #1a1a24;
+    --border: #2e2e40;
+    --accent: #7c6af7;
+    --accent2: #f76a8a;
+    --text: #e8e8f0;
+    --muted: #6b6b85;
+    --success: #4ade80;
+    --warn: #fb923c;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  header h1 { font-size: 18px; font-weight: 600; }
+  header span { font-size: 13px; color: var(--muted); }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+
+  .steps { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; margin-bottom: 32px; }
+  @media (max-width: 768px) { .steps { grid-template-columns: 1fr; } }
+
+  .step {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .step h3 { font-size: 14px; margin-bottom: 8px; }
+  .step p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-zone:hover { border-color: var(--accent); background: rgba(124,106,247,0.05); }
+  .upload-zone.has-file { border-color: var(--success); border-style: solid; }
+  .upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .upload-zone .icon { font-size: 32px; margin-bottom: 8px; }
+  .upload-zone .label { font-size: 13px; color: var(--muted); }
+  .upload-zone .filename { font-size: 12px; color: var(--success); margin-top: 6px; font-weight: 600; }
+
+  .editor-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .editor-section h2 { font-size: 15px; margin-bottom: 4px; }
+  .editor-section .hint { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+
+  .canvas-wrapper {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    cursor: crosshair;
+  }
+  #bgCanvas { display: block; max-width: 100%; }
+  #maskCanvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    cursor: crosshair;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .toolbar label { font-size: 12px; color: var(--muted); }
+  .toolbar input[type=range] { width: 100px; accent-color: var(--accent); }
+  .btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn:active { transform: scale(0.97); }
+  .btn-ghost { background: var(--border); color: var(--text); }
+  .btn-danger { background: #3d1a1a; color: var(--accent2); border: 1px solid #5a2020; }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #9b7af7);
+    color: white;
+    padding: 12px 32px;
+    font-size: 15px;
+    border-radius: 10px;
+    width: 100%;
+    margin-top: 8px;
+  }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .tool-active { background: var(--accent) !important; color: white !important; }
+
+  .result-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    display: none;
+  }
+  .result-section.visible { display: block; }
+  .result-section h2 { font-size: 15px; margin-bottom: 16px; }
+  .result-img { max-width: 100%; border-radius: 8px; display: block; }
+  .prompt-box {
+    background: #12121a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 16px;
+    line-height: 1.6;
+  }
+  .prompt-box strong { color: var(--text); }
+
+  .spinner {
+    display: inline-block;
+    width: 20px; height: 20px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-bar {
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    animation: progress 20s linear;
+    width: 0%;
+  }
+  @keyframes progress { from { width: 0% } to { width: 95% } }
+
+  .error-msg {
+    background: #2d1520;
+    border: 1px solid #5a2030;
+    border-radius: 8px;
+    padding: 14px;
+    color: var(--accent2);
+    font-size: 13px;
+    margin-top: 12px;
+    display: none;
+  }
+
+  .download-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #1a2d1a;
+    border: 1px solid #2d5a2d;
+    color: var(--success);
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    margin-top: 16px;
+    transition: background 0.2s;
+  }
+  .download-btn:hover { background: #1f3a1f; }
+
+  .no-image-msg {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:22px">🎨</div>
+  <div>
+    <h1>Reklama Mahsulot Almashtirish</h1>
+    <span>AI yordamida reklama rasmidagi mahsulotni boshqasi bilan almashtiring</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Steps info -->
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <h3>Rasmlarni yuklang</h3>
+      <p>Reklama rasmini va qo'ymoqchi bo'lgan yangi mahsulot rasmini yuklang.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <h3>Mahsulot ustiga bo'yang</h3>
+      <p>Reklama rasmida eski mahsulot ustiga mo'yqalam bilan bo'yang — AI o'sha joyni almashtiradi.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <h3>Generatsiya qiling</h3>
+      <p>AI yangi mahsulotni o'sha joyga qo'yadi — fon, yoritish va kompozitsiyani saqlagan holda.</p>
+    </div>
+  </div>
+
+  <!-- Upload row -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px">
+
+    <div class="editor-section" style="margin-bottom:0">
+      <h2>Reklama rasmi</h2>
+      <p class="hint">Asl reklama — mahsulot almashtiriladi</p>
+      <div class="upload-zone" id="adZone">
+        <input type="file" id="adInput" accept="image/*">
+        <div class="icon">🖼️</div>
+        <div class="label">Rasmni bosing yoki tashlang</div>
+        <div class="filename" id="adName"></div>
+      </div>
+    </div>
+
+    <div class="editor-section" style="margin-bottom:0">
+      <h2>Yangi mahsulot rasmi</h2>
+      <p class="hint">Qo'ymoqchi bo'lgan yangi variant</p>
+      <div class="upload-zone" id="productZone">
+        <input type="file" id="productInput" accept="image/*">
+        <div class="icon">📦</div>
+        <div class="label">Rasmni bosing yoki tashlang</div>
+        <div class="filename" id="productName"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Canvas editor -->
+  <div class="editor-section">
+    <h2>Mahsulot ustiga bo'yang</h2>
+    <p class="hint">Mo'yqalam bilan eski mahsulot ustiga bo'yang. AI o'sha qismni yangi mahsulot bilan almashtiradi.</p>
+
+    <div class="toolbar">
+      <button class="btn tool-active" id="paintBtn" onclick="setTool('paint')">🖌️ Bo'yash</button>
+      <button class="btn btn-ghost" id="eraseBtn" onclick="setTool('erase')">🧹 O'chirish</button>
+      <label>Hajmi: <input type="range" id="brushSize" min="10" max="100" value="35"></label>
+      <button class="btn btn-danger" onclick="clearMask()">🗑️ Tozalash</button>
+    </div>
+
+    <div id="canvasContainer">
+      <div class="no-image-msg">☝️ Avval reklama rasmini yuklang</div>
+    </div>
+  </div>
+
+  <!-- Generate button -->
+  <button class="btn btn-primary" id="generateBtn" onclick="generate()" disabled>
+    ✨ Generatsiya qilish
+  </button>
+  <div id="loadingBar" style="display:none;margin-top:12px">
+    <div style="font-size:13px;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:8px">
+      <div class="spinner"></div> AI mahsulotni analizlayapti va rasmni generatsiya qilyapti...
+    </div>
+    <div class="loading-bar" id="progressBar"></div>
+  </div>
+  <div class="error-msg" id="errorMsg"></div>
+
+  <!-- Result -->
+  <div class="result-section" id="resultSection" style="margin-top:24px">
+    <h2>Natija</h2>
+    <img id="resultImg" class="result-img" src="" alt="Natija">
+    <a id="downloadBtn" class="download-btn" download="result.png">
+      ⬇️ Yuklab olish
+    </a>
+    <div class="prompt-box" id="promptBox"></div>
+  </div>
+
+</div>
+
+<script>
+let adFile = null;
+let productFile = null;
+let tool = 'paint';
+let painting = false;
+let bgCanvas, maskCanvas, bgCtx, maskCtx;
+
+// File upload handlers
+document.getElementById('adInput').addEventListener('change', (e) => {
+  adFile = e.target.files[0];
+  if (!adFile) return;
+  document.getElementById('adName').textContent = adFile.name;
+  document.getElementById('adZone').classList.add('has-file');
+  loadAdImage(adFile);
+  checkReady();
+});
+
+document.getElementById('productInput').addEventListener('change', (e) => {
+  productFile = e.target.files[0];
+  if (!productFile) return;
+  document.getElementById('productName').textContent = productFile.name;
+  document.getElementById('productZone').classList.add('has-file');
+  checkReady();
+});
+
+function checkReady() {
+  const ok = adFile && productFile && bgCanvas;
+  document.getElementById('generateBtn').disabled = !ok;
+}
+
+function loadAdImage(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const container = document.getElementById('canvasContainer');
+      container.innerHTML = '<div class="canvas-wrapper"><canvas id="bgCanvas"></canvas><canvas id="maskCanvas"></canvas></div>';
+
+      bgCanvas = document.getElementById('bgCanvas');
+      maskCanvas = document.getElementById('maskCanvas');
+      bgCtx = bgCanvas.getContext('2d');
+      maskCtx = maskCanvas.getContext('2d');
+
+      // Max display width
+      const maxW = container.offsetWidth || 700;
+      const scale = Math.min(1, maxW / img.width);
+      const displayW = Math.round(img.width * scale);
+      const displayH = Math.round(img.height * scale);
+
+      bgCanvas.width = img.width;
+      bgCanvas.height = img.height;
+      bgCanvas.style.width = displayW + 'px';
+      bgCanvas.style.height = displayH + 'px';
+
+      maskCanvas.width = img.width;
+      maskCanvas.height = img.height;
+
+      bgCtx.drawImage(img, 0, 0);
+
+      // Mouse events
+      maskCanvas.addEventListener('mousedown', startPaint);
+      maskCanvas.addEventListener('mousemove', doPaint);
+      maskCanvas.addEventListener('mouseup', stopPaint);
+      maskCanvas.addEventListener('mouseleave', stopPaint);
+
+      // Touch events
+      maskCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); startPaint(e.touches[0]); }, { passive: false });
+      maskCanvas.addEventListener('touchmove', (e) => { e.preventDefault(); doPaint(e.touches[0]); }, { passive: false });
+      maskCanvas.addEventListener('touchend', stopPaint);
+
+      checkReady();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function getPos(e) {
+  const rect = maskCanvas.getBoundingClientRect();
+  const scaleX = maskCanvas.width / rect.width;
+  const scaleY = maskCanvas.height / rect.height;
+  return {
+    x: (e.clientX - rect.left) * scaleX,
+    y: (e.clientY - rect.top) * scaleY,
+  };
+}
+
+function startPaint(e) { painting = true; doPaint(e); }
+function stopPaint() { painting = false; maskCtx.beginPath(); }
+
+function doPaint(e) {
+  if (!painting) return;
+  const pos = getPos(e);
+  const size = parseInt(document.getElementById('brushSize').value);
+
+  if (tool === 'erase') {
+    maskCtx.globalCompositeOperation = 'destination-out';
+    maskCtx.fillStyle = 'rgba(0,0,0,1)';
+  } else {
+    maskCtx.globalCompositeOperation = 'source-over';
+    maskCtx.fillStyle = 'rgba(255, 80, 30, 0.65)';
+  }
+  maskCtx.beginPath();
+  maskCtx.arc(pos.x, pos.y, size / 2, 0, Math.PI * 2);
+  maskCtx.fill();
+}
+
+function setTool(t) {
+  tool = t;
+  document.getElementById('paintBtn').classList.toggle('tool-active', t === 'paint');
+  document.getElementById('eraseBtn').classList.toggle('tool-active', t === 'erase');
+}
+
+function clearMask() {
+  if (maskCtx) maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+}
+
+async function generate() {
+  if (!adFile || !productFile || !maskCanvas) return;
+
+  const btn = document.getElementById('generateBtn');
+  const loading = document.getElementById('loadingBar');
+  const errorMsg = document.getElementById('errorMsg');
+  const resultSection = document.getElementById('resultSection');
+
+  btn.disabled = true;
+  loading.style.display = 'block';
+  errorMsg.style.display = 'none';
+  resultSection.classList.remove('visible');
+
+  // Restart animation
+  const pb = document.getElementById('progressBar');
+  pb.style.animation = 'none';
+  pb.offsetHeight; // reflow
+  pb.style.animation = '';
+
+  try {
+    const maskDataUrl = maskCanvas.toDataURL('image/png');
+
+    const formData = new FormData();
+    formData.append('ad_image', adFile);
+    formData.append('product_image', productFile);
+    formData.append('mask_data', maskDataUrl);
+
+    const resp = await fetch('/generate', { method: 'POST', body: formData });
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.detail || `Server xatosi: ${resp.status}`);
+    }
+
+    const data = await resp.json();
+    const src = data.image || data.image_url;
+
+    document.getElementById('resultImg').src = src;
+
+    const dlBtn = document.getElementById('downloadBtn');
+    dlBtn.href = src;
+
+    document.getElementById('promptBox').innerHTML =
+      `<strong>AI yaratgan prompt:</strong><br>${data.prompt || ''}`;
+
+    resultSection.classList.add('visible');
+    resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  } catch (err) {
+    errorMsg.textContent = '❌ Xato: ' + err.message;
+    errorMsg.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    loading.style.display = 'none';
+  }
+}
+</script>
+</body>
+</html>
