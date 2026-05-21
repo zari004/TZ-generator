@@ -45,7 +45,7 @@ async def generate(
     ad_b64 = base64.b64encode(ad_bytes).decode()
 
     vision_resp = client.chat.completions.create(
-        model="gpt-4o",
+        model="gpt-4.5-preview",
         messages=[{
             "role": "user",
             "content": [
@@ -93,7 +93,7 @@ async def generate(
     mask_buf.seek(0)
 
     response = client.images.edit(
-        model="gpt-image-1",
+        model="gpt-image-2",
         image=("ad.png", ad_buf, "image/png"),
         mask=("mask.png", mask_buf, "image/png"),
         prompt=prompt,
